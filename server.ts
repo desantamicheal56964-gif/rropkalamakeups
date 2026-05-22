@@ -254,11 +254,13 @@ function writeDB(data: DB) {
 // -------------------------------------------------------------
 
 // Bulletproof helper to prevent any backend hanging on database collections connection
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number = 1800): Promise<T> {
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number = 5000): Promise<T> {
+  // Pad the timeout to a safe minimum of 5000ms for stable cloud storage cold-starts
+  const effectiveTimeout = Math.max(timeoutMs, 5000);
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => {
       reject(new Error("Database connection timed out"));
-    }, timeoutMs);
+    }, effectiveTimeout);
     promise
       .then((res) => {
         clearTimeout(timer);
@@ -1139,7 +1141,13 @@ Tell me: What gorgeous makeover or treatment are you planning for yourself today
 async function startServer() {
   // Setup directory database on boot and auto-sync with Firebase if available
   readDB();
-  await syncAndSeedFirestore();
+  
+  // Non-blocking background Firestore sync & seed check
+  syncAndSeedFirestore().then(() => {
+    console.log("🔥 Completed background auto-sync/seeding checks with Live Firebase Firestore.");
+  }).catch((err) => {
+    console.error("Failed background auto-sync/seeding with Firestore:", err);
+  });
 
   if (process.env.NODE_ENV !== "production") {
     const { createServer } = await import("vite");
