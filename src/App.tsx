@@ -157,7 +157,17 @@ export default function App() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ username: loginUsername, password: loginPassword })
       });
-      const data = await r.json();
+      
+      const text = await r.text();
+      let data;
+      try {
+        data = JSON.parse(text);
+      } catch (jsonErr) {
+        console.error("Non-JSON Server Response Received:", text);
+        setLoginError("Invalid server response format (HTML received instead of JSON). Please check server logs.");
+        return;
+      }
+
       if (data.success) {
         localStorage.setItem("roopkala_admin_token", data.token);
         setAdminToken(data.token);
@@ -170,8 +180,9 @@ export default function App() {
       } else {
         setLoginError(data.error || "Login fail. Credentials incorrect.");
       }
-    } catch (err) {
-      setLoginError("Server communication error.");
+    } catch (err: any) {
+      console.error("Network or Fetch communication error:", err);
+      setLoginError(`Network communication error: ${err.message || "Failed to connect to the server."}`);
     }
   };
 

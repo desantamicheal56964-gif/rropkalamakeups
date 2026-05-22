@@ -861,7 +861,8 @@ app.post("/api/admin/login", (req, res) => {
   if (username === "sarlasuryawanshi56964" && password === "oxford54321") {
     res.json({ success: true, token: "jwt_roopkala_makeover_secret_token", role: "admin" });
   } else {
-    res.status(401).json({ success: false, error: "Incorrect credentials. Unauthorized access forbidden." });
+    // Return 200 OK with success: false to prevent enterprise firewalls, gateways, and reverse-proxies from intercepting the 401 status to show custom HTML error views.
+    res.json({ success: false, error: "Incorrect credentials. Unauthorized access forbidden." });
   }
 });
 
