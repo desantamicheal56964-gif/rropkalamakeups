@@ -158,17 +158,25 @@ export default function App() {
         body: JSON.stringify({ username: loginUsername, password: loginPassword })
       });
       
-      const text = await r.text();
-      let data;
+      const responseText = await r.text();
+      let data: any;
+      
       try {
-        data = JSON.parse(text);
+        data = JSON.parse(responseText);
       } catch (jsonErr) {
-        console.error("Non-JSON Server Response Received:", text);
-        setLoginError("Invalid server response format (HTML received instead of JSON). Please check server logs.");
+        console.error("Received an invalid response format from the server. Status code:", r.status);
+        console.error("Response content preview:", responseText.slice(0, 500));
+        
+        // Check for specific common server/deployment error conditions
+        if (responseText.includes("<!DOCTYPE html>") || responseText.includes("<html>")) {
+          setLoginError(`Invalid server response format. The server returned an HTML error page (HTTP ${r.status}). This often happens if the API route was not found or the deployment configuration is routing requests back to the frontend bundle.`);
+        } else {
+          setLoginError(`Invalid server response format (JSON expected, but received unresolved text). Status Code: ${r.status}`);
+        }
         return;
       }
 
-      if (data.success) {
+      if (data && data.success) {
         localStorage.setItem("roopkala_admin_token", data.token);
         setAdminToken(data.token);
         setShowLoginModal(false);
@@ -178,11 +186,11 @@ export default function App() {
         fetchBookings();
         fetchContacts();
       } else {
-        setLoginError(data.error || "Login fail. Credentials incorrect.");
+        setLoginError(data?.error || "Login failed. Incorrect credentials.");
       }
     } catch (err: any) {
-      console.error("Network or Fetch communication error:", err);
-      setLoginError(`Network communication error: ${err.message || "Failed to connect to the server."}`);
+      console.error("Network or fetch communication failure details:", err);
+      setLoginError(`Network request failed: ${err.message || "Unable to establish connection with the server."}`);
     }
   };
 
@@ -1700,20 +1708,15 @@ export default function App() {
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-semibold uppercase text-stone-500 mb-1">Select Treatment Category *</label>
-                          <select
+                          <label className="block text-[11px] font-semibold uppercase text-stone-500 mb-1">Write What Treatment You Want *</label>
+                          <input
+                            type="text"
                             required
                             value={bookService}
                             onChange={(e) => setBookService(e.target.value)}
-                            className="w-full p-3 rounded-lg border dark:border-stone-850 dark:bg-stone-800 focus:ring-2 focus:ring-[#B76E79] focus:outline-none font-semibold text-blue-600 dark:text-blue-400"
-                          >
-                            <option value="">-- Choose Signature Treatment --</option>
-                            {services.map((s) => (
-                              <option key={s.id} value={s.name}>
-                                {s.name} (₹{s.price})
-                              </option>
-                            ))}
-                          </select>
+                            placeholder="e.g. Bridal Makeover, Skin Glow, Haircut..."
+                            className="w-full p-3 rounded-lg border dark:border-stone-850 dark:bg-stone-800 focus:ring-2 focus:ring-[#B76E79] focus:outline-none font-semibold text-blue-600 dark:text-blue-400 placeholder:text-stone-400"
+                          />
                         </div>
                       </div>
 

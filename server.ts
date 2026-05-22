@@ -19,6 +19,14 @@ dotenv.config();
 const app = express();
 app.use(express.json());
 
+// Normalize Vercel serverless incoming paths to enforce the /api prefix inside Express
+app.use((req, res, next) => {
+  if (process.env.VERCEL && !req.url.startsWith("/api")) {
+    req.url = "/api" + req.url;
+  }
+  next();
+});
+
 const PORT = 3000;
 const DB_FILE = process.env.VERCEL
   ? path.join("/tmp", "db-store.json")
