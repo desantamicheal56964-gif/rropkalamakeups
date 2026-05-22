@@ -209,6 +209,18 @@ const DEFAULT_DB: DB = {
 function readDB(): DB {
   try {
     if (!fs.existsSync(DB_FILE)) {
+      // For Vercel, copy seed database from root directory if available
+      const rootDbPath = path.join(process.cwd(), "db-store.json");
+      if (process.env.VERCEL && fs.existsSync(rootDbPath)) {
+        try {
+          const rootDataRaw = fs.readFileSync(rootDbPath, "utf8");
+          fs.writeFileSync(DB_FILE, rootDataRaw, "utf8");
+          console.log("📂 Seeded Vercel transient storage /tmp from local db-store.json");
+          return JSON.parse(rootDataRaw);
+        } catch (copyErr) {
+          console.error("Failed to copy master db-store.json from process.cwd() on Vercel:", copyErr);
+        }
+      }
       fs.writeFileSync(DB_FILE, JSON.stringify(DEFAULT_DB, null, 2), "utf8");
       return DEFAULT_DB;
     }
@@ -972,7 +984,20 @@ async function startServer() {
   });
 }
 
-if (!process.env.VERCEL) {
+// For Vercel Serverless environment, resolve database state synchronously on warm boot, 
+// and schedule background Firestore synchronization
+if (process.env.VERCEL) {
+  try {
+    readDB();
+    syncAndSeedFirestore().then(() => {
+      console.log("🔥 Successfully handled Firestore sync/seed on Vercel warm boot.");
+    }).catch(err => {
+      console.error("Failed to sync/seed Firestore on Vercel warm boot:", err);
+    });
+  } catch (err) {
+    console.error("Vercel warm bootstrap error:", err);
+  }
+} else {
   startServer();
 }
 
