@@ -661,247 +661,384 @@ if (apiKey && apiKey !== "MY_GEMINI_API_KEY") {
 
 // 1. SERVICES MANAGEMENT
 app.get("/api/services", async (req, res) => {
-  const services = await getServices();
-  res.json(services);
+  try {
+    const services = await getServices();
+    res.json(services || []);
+  } catch (error: any) {
+    console.error("GET /api/services error:", error);
+    res.status(500).json({ success: false, error: error.message || "Failed to retrieve services." });
+  }
 });
 
 app.post("/api/services", async (req, res) => {
-  const newService: Service = {
-    id: "s_" + Date.now(),
-    name: req.body.name,
-    category: req.body.category || "makeup",
-    price: Number(req.body.price || 0),
-    originalPrice: req.body.originalPrice ? Number(req.body.originalPrice) : undefined,
-    description: req.body.description || "",
-    duration: req.body.duration || "45 mins"
-  };
-  await saveService(newService);
-  res.status(201).json({ success: true, service: newService });
+  try {
+    const body = req.body || {};
+    if (!body.name) {
+      return res.status(400).json({ success: false, error: "Service name is required." });
+    }
+    const newService: Service = {
+      id: "s_" + Date.now(),
+      name: body.name,
+      category: body.category || "makeup",
+      price: Number(body.price || 0),
+      originalPrice: body.originalPrice ? Number(body.originalPrice) : undefined,
+      description: body.description || "",
+      duration: body.duration || "45 mins"
+    };
+    await saveService(newService);
+    res.status(201).json({ success: true, service: newService });
+  } catch (error: any) {
+    console.error("POST /api/services error:", error);
+    res.status(500).json({ success: false, error: error.message || "Failed to create service entry." });
+  }
 });
 
 app.put("/api/services/:id", async (req, res) => {
-  const services = await getServices();
-  const existingService = services.find(s => s.id === req.params.id);
-  if (!existingService) {
-    return res.status(404).json({ error: "Service not found" });
+  try {
+    const services = await getServices();
+    const existingService = services.find(s => s.id === req.params.id);
+    if (!existingService) {
+      return res.status(404).json({ error: "Service not found" });
+    }
+    const body = req.body || {};
+    const updatedService: Service = {
+      ...existingService,
+      name: body.name ?? existingService.name,
+      category: body.category ?? existingService.category,
+      price: body.price !== undefined ? Number(body.price) : existingService.price,
+      originalPrice: body.originalPrice !== undefined ? (body.originalPrice ? Number(body.originalPrice) : undefined) : existingService.originalPrice,
+      description: body.description ?? existingService.description,
+      duration: body.duration ?? existingService.duration
+    };
+    await saveService(updatedService);
+    res.json({ success: true, service: updatedService });
+  } catch (error: any) {
+    console.error(`PUT /api/services/${req.params.id} error:`, error);
+    res.status(500).json({ success: false, error: error.message || "Failed to update service entry." });
   }
-  const updatedService: Service = {
-    ...existingService,
-    name: req.body.name ?? existingService.name,
-    category: req.body.category ?? existingService.category,
-    price: req.body.price !== undefined ? Number(req.body.price) : existingService.price,
-    originalPrice: req.body.originalPrice !== undefined ? (req.body.originalPrice ? Number(req.body.originalPrice) : undefined) : existingService.originalPrice,
-    description: req.body.description ?? existingService.description,
-    duration: req.body.duration ?? existingService.duration
-  };
-  await saveService(updatedService);
-  res.json({ success: true, service: updatedService });
 });
 
 app.delete("/api/services/:id", async (req, res) => {
-  await removeService(req.params.id);
-  res.json({ success: true });
+  try {
+    await removeService(req.params.id);
+    res.json({ success: true });
+  } catch (error: any) {
+    console.error(`DELETE /api/services/${req.params.id} error:`, error);
+    res.status(500).json({ success: false, error: error.message || "Failed to delete service." });
+  }
 });
 
 // 2. TESTIMONIALS MANAGEMENT
 app.get("/api/testimonials", async (req, res) => {
-  const testimonials = await getTestimonials();
-  res.json(testimonials);
+  try {
+    const testimonials = await getTestimonials();
+    res.json(testimonials || []);
+  } catch (error: any) {
+    console.error("GET /api/testimonials error:", error);
+    res.status(500).json({ success: false, error: error.message || "Failed to retrieve testimonials." });
+  }
 });
 
 app.post("/api/testimonials", async (req, res) => {
-  const newTestimonial: Testimonial = {
-    id: "t_" + Date.now(),
-    name: req.body.name,
-    rating: Number(req.body.rating || 5),
-    review: req.body.review || "",
-    service: req.body.service || "General Spa & Glow",
-    photoUrl: req.body.photoUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200",
-    beforePhotoUrl: req.body.beforePhotoUrl || undefined,
-    afterPhotoUrl: req.body.afterPhotoUrl || undefined,
-    date: new Date().toISOString().split("T")[0],
-    moderated: true,
-    isCustomerSubmitted: true
-  };
-  await saveTestimonial(newTestimonial);
-  res.status(201).json({ success: true, testimonial: newTestimonial });
+  try {
+    const body = req.body || {};
+    const newTestimonial: Testimonial = {
+      id: "t_" + Date.now(),
+      name: body.name || "Happy Queen",
+      rating: Number(body.rating || 5),
+      review: body.review || "",
+      service: body.service || "General Spa & Glow",
+      photoUrl: body.photoUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200",
+      beforePhotoUrl: body.beforePhotoUrl || undefined,
+      afterPhotoUrl: body.afterPhotoUrl || undefined,
+      date: new Date().toISOString().split("T")[0],
+      moderated: true,
+      isCustomerSubmitted: true
+    };
+    await saveTestimonial(newTestimonial);
+    res.status(201).json({ success: true, testimonial: newTestimonial });
+  } catch (error: any) {
+    console.error("POST /api/testimonials error:", error);
+    res.status(500).json({ success: false, error: error.message || "Failed to post testimonial." });
+  }
 });
 
 app.put("/api/testimonials/:id", async (req, res) => {
-  const testimonials = await getTestimonials();
-  const index = testimonials.findIndex(t => t.id === req.params.id);
-  if (index === -1) {
-    return res.status(404).json({ error: "Testimonial not found" });
+  try {
+    const testimonials = await getTestimonials();
+    const index = testimonials.findIndex(t => t.id === req.params.id);
+    if (index === -1) {
+      return res.status(404).json({ error: "Testimonial not found" });
+    }
+    const body = req.body || {};
+    const updatedTestimonial: Testimonial = {
+      ...testimonials[index],
+      name: body.name ?? testimonials[index].name,
+      rating: body.rating !== undefined ? Number(body.rating) : testimonials[index].rating,
+      review: body.review ?? testimonials[index].review,
+      service: body.service ?? testimonials[index].service,
+      photoUrl: body.photoUrl ?? testimonials[index].photoUrl,
+      beforePhotoUrl: body.beforePhotoUrl !== undefined ? body.beforePhotoUrl : testimonials[index].beforePhotoUrl,
+      afterPhotoUrl: body.afterPhotoUrl !== undefined ? body.afterPhotoUrl : testimonials[index].afterPhotoUrl,
+      moderated: body.moderated !== undefined ? Boolean(body.moderated) : testimonials[index].moderated
+    };
+    await saveTestimonial(updatedTestimonial);
+    res.json({ success: true, testimonial: updatedTestimonial });
+  } catch (error: any) {
+    console.error(`PUT /api/testimonials/${req.params.id} error:`, error);
+    res.status(500).json({ success: false, error: error.message || "Failed to update testimonial." });
   }
-  const updatedTestimonial: Testimonial = {
-    ...testimonials[index],
-    name: req.body.name ?? testimonials[index].name,
-    rating: req.body.rating !== undefined ? Number(req.body.rating) : testimonials[index].rating,
-    review: req.body.review ?? testimonials[index].review,
-    service: req.body.service ?? testimonials[index].service,
-    photoUrl: req.body.photoUrl ?? testimonials[index].photoUrl,
-    beforePhotoUrl: req.body.beforePhotoUrl !== undefined ? req.body.beforePhotoUrl : testimonials[index].beforePhotoUrl,
-    afterPhotoUrl: req.body.afterPhotoUrl !== undefined ? req.body.afterPhotoUrl : testimonials[index].afterPhotoUrl,
-    moderated: req.body.moderated !== undefined ? Boolean(req.body.moderated) : testimonials[index].moderated
-  };
-  await saveTestimonial(updatedTestimonial);
-  res.json({ success: true, testimonial: updatedTestimonial });
 });
 
 app.delete("/api/testimonials/:id", async (req, res) => {
-  await removeTestimonial(req.params.id);
-  res.json({ success: true });
+  try {
+    await removeTestimonial(req.params.id);
+    res.json({ success: true });
+  } catch (error: any) {
+    console.error(`DELETE /api/testimonials/${req.params.id} error:`, error);
+    res.status(500).json({ success: false, error: error.message || "Failed to delete testimonial." });
+  }
 });
 
 // 3. APPOINTMENTS OPERATIONS
 app.get("/api/bookings", async (req, res) => {
-  const bookings = await getBookings();
-  res.json(bookings);
+  try {
+    const bookings = await getBookings();
+    res.json(bookings || []);
+  } catch (error: any) {
+    console.error("GET /api/bookings error:", error);
+    res.status(500).json({ success: false, error: error.message || "Failed to retrieve bookings." });
+  }
 });
 
 app.post("/api/bookings", async (req, res) => {
-  const newBooking: Booking = {
-    id: "b_" + Date.now(),
-    name: req.body.name,
-    email: req.body.email || "",
-    phone: req.body.phone,
-    service: req.body.service,
-    date: req.body.date,
-    time: req.body.time,
-    notes: req.body.notes || "",
-    status: "pending",
-    createdAt: new Date().toISOString()
-  };
-  await saveBooking(newBooking);
-  res.status(201).json({ success: true, booking: newBooking });
+  try {
+    const body = req.body || {};
+    if (!body.name || !body.phone) {
+      return res.status(400).json({ success: false, error: "Missing required fields: name and phone are mandatory." });
+    }
+    const newBooking: Booking = {
+      id: "b_" + Date.now(),
+      name: body.name,
+      email: body.email || "",
+      phone: body.phone,
+      service: body.service || "General Inquiry Session",
+      date: body.date || new Date().toISOString().split("T")[0],
+      time: body.time || "12:00 PM",
+      notes: body.notes || "",
+      status: "pending",
+      createdAt: new Date().toISOString()
+    };
+    await saveBooking(newBooking);
+    res.status(201).json({ success: true, booking: newBooking });
+  } catch (error: any) {
+    console.error("POST /api/bookings error:", error);
+    res.status(500).json({ success: false, error: error.message || "Failed to create booking." });
+  }
 });
 
 app.put("/api/bookings/:id", async (req, res) => {
-  const bookings = await getBookings();
-  const index = bookings.findIndex(b => b.id === req.params.id);
-  if (index === -1) {
-    return res.status(404).json({ error: "Booking not found" });
+  try {
+    const bookings = await getBookings();
+    const index = bookings.findIndex(b => b.id === req.params.id);
+    if (index === -1) {
+      return res.status(404).json({ error: "Booking not found" });
+    }
+    const body = req.body || {};
+    const updatedBooking: Booking = {
+      ...bookings[index],
+      status: body.status || bookings[index].status
+    };
+    await saveBooking(updatedBooking);
+    res.json({ success: true, booking: updatedBooking });
+  } catch (error: any) {
+    console.error(`PUT /api/bookings/${req.params.id} error:`, error);
+    res.status(500).json({ success: false, error: error.message || "Failed to update booking." });
   }
-  const updatedBooking: Booking = {
-    ...bookings[index],
-    status: req.body.status || bookings[index].status
-  };
-  await saveBooking(updatedBooking);
-  res.json({ success: true, booking: updatedBooking });
 });
 
 app.delete("/api/bookings/:id", async (req, res) => {
-  await removeBooking(req.params.id);
-  res.json({ success: true });
+  try {
+    await removeBooking(req.params.id);
+    res.json({ success: true });
+  } catch (error: any) {
+    console.error(`DELETE /api/bookings/${req.params.id} error:`, error);
+    res.status(500).json({ success: false, error: error.message || "Failed to delete booking." });
+  }
 });
 
 // 4. OFFERS & MEMBERSHIP
 app.get("/api/offers", async (req, res) => {
-  const offers = await getOffers();
-  res.json(offers);
+  try {
+    const offers = await getOffers();
+    res.json(offers || []);
+  } catch (error: any) {
+    console.error("GET /api/offers error:", error);
+    res.status(500).json({ success: false, error: error.message || "Failed to retrieve offers." });
+  }
 });
 
 app.post("/api/offers", async (req, res) => {
-  const newOffer: Offer = {
-    id: "o_" + Date.now(),
-    title: req.body.title,
-    discount: req.body.discount || "10% OFF",
-    code: req.body.code || "WELCOME10",
-    expiry: req.body.expiry || "Flexible",
-    description: req.body.description || ""
-  };
-  await saveOffer(newOffer);
-  res.status(201).json({ success: true, offer: newOffer });
+  try {
+    const body = req.body || {};
+    if (!body.title) {
+      return res.status(400).json({ success: false, error: "Offer title is requested." });
+    }
+    const newOffer: Offer = {
+      id: "o_" + Date.now(),
+      title: body.title,
+      discount: body.discount || "10% OFF",
+      code: body.code || "WELCOME10",
+      expiry: body.expiry || "Flexible",
+      description: body.description || ""
+    };
+    await saveOffer(newOffer);
+    res.status(201).json({ success: true, offer: newOffer });
+  } catch (error: any) {
+    console.error("POST /api/offers error:", error);
+    res.status(500).json({ success: false, error: error.message || "Failed to create offer." });
+  }
 });
 
 app.delete("/api/offers/:id", async (req, res) => {
-  await removeOffer(req.params.id);
-  res.json({ success: true });
+  try {
+    await removeOffer(req.params.id);
+    res.json({ success: true });
+  } catch (error: any) {
+    console.error(`DELETE /api/offers/${req.params.id} error:`, error);
+    res.status(500).json({ success: false, error: error.message || "Failed to delete offer entry." });
+  }
 });
 
 // 5. CONTACT CONVERSATIONS
 app.get("/api/contacts", async (req, res) => {
-  const contacts = await getContacts();
-  res.json(contacts);
+  try {
+    const contacts = await getContacts();
+    res.json(contacts || []);
+  } catch (error: any) {
+    console.error("GET /api/contacts error:", error);
+    res.status(500).json({ success: false, error: error.message || "Failed to retrieve contacts." });
+  }
 });
 
 app.post("/api/contacts", async (req, res) => {
-  const newQuery: ContactQuery = {
-    id: "c_" + Date.now(),
-    name: req.body.name,
-    email: req.body.email || "",
-    phone: req.body.phone || "",
-    subject: req.body.subject || "General inquiry",
-    message: req.body.message || "",
-    createdAt: new Date().toISOString(),
-    replied: false
-  };
-  await saveContact(newQuery);
-  res.status(201).json({ success: true, query: newQuery });
+  try {
+    const body = req.body || {};
+    const newQuery: ContactQuery = {
+      id: "c_" + Date.now(),
+      name: body.name || "Anonymous",
+      email: body.email || "",
+      phone: body.phone || "",
+      subject: body.subject || "General inquiry",
+      message: body.message || "",
+      createdAt: new Date().toISOString(),
+      replied: false
+    };
+    await saveContact(newQuery);
+    res.status(201).json({ success: true, query: newQuery });
+  } catch (error: any) {
+    console.error("POST /api/contacts error:", error);
+    res.status(500).json({ success: false, error: error.message || "Failed to post contact query." });
+  }
 });
 
 app.put("/api/contacts/:id", async (req, res) => {
-  const contacts = await getContacts();
-  const idx = contacts.findIndex(c => c.id === req.params.id);
-  if (idx !== -1) {
-    const updatedContact: ContactQuery = {
-      ...contacts[idx],
-      replied: req.body.replied !== undefined ? Boolean(req.body.replied) : true
-    };
-    await saveContact(updatedContact);
+  try {
+    const contacts = await getContacts();
+    const idx = contacts.findIndex(c => c.id === req.params.id);
+    if (idx !== -1) {
+      const body = req.body || {};
+      const updatedContact: ContactQuery = {
+        ...contacts[idx],
+        replied: body.replied !== undefined ? Boolean(body.replied) : true
+      };
+      await saveContact(updatedContact);
+    }
+    res.json({ success: true });
+  } catch (error: any) {
+    console.error(`PUT /api/contacts/${req.params.id} error:`, error);
+    res.status(500).json({ success: false, error: error.message || "Failed to edit contact status." });
   }
-  res.json({ success: true });
 });
 
 app.delete("/api/contacts/:id", async (req, res) => {
-  await removeContact(req.params.id);
-  res.json({ success: true });
+  try {
+    await removeContact(req.params.id);
+    res.json({ success: true });
+  } catch (error: any) {
+    console.error(`DELETE /api/contacts/${req.params.id} error:`, error);
+    res.status(500).json({ success: false, error: error.message || "Failed to delete contact query." });
+  }
 });
 
 // 6. GALLERY MANAGEMENT
 app.get("/api/gallery", async (req, res) => {
-  const gallery = await getGallery();
-  res.json(gallery);
+  try {
+    const gallery = await getGallery();
+    res.json(gallery || []);
+  } catch (error: any) {
+    console.error("GET /api/gallery error:", error);
+    res.status(500).json({ success: false, error: error.message || "Failed to retrieve gallery." });
+  }
 });
 
 app.post("/api/gallery", async (req, res) => {
-  const newImg = {
-    id: "g_" + Date.now(),
-    category: req.body.category || "bridal",
-    title: req.body.title || "Luxury style result",
-    url: req.body.url || "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&q=80&w=600",
-    afterUrl: req.body.afterUrl || undefined
-  };
-  await saveGalleryItem(newImg);
-  res.status(201).json({ success: true, item: newImg });
+  try {
+    const body = req.body || {};
+    const newImg = {
+      id: "g_" + Date.now(),
+      category: body.category || "bridal",
+      title: body.title || "Luxury style result",
+      url: body.url || "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?auto=format&fit=crop&q=80&w=600",
+      afterUrl: body.afterUrl || undefined
+    };
+    await saveGalleryItem(newImg);
+    res.status(201).json({ success: true, item: newImg });
+  } catch (error: any) {
+    console.error("POST /api/gallery error:", error);
+    res.status(500).json({ success: false, error: error.message || "Failed to save gallery item." });
+  }
 });
 
 app.delete("/api/gallery/:id", async (req, res) => {
-  await removeGalleryItem(req.params.id);
-  res.json({ success: true });
+  try {
+    await removeGalleryItem(req.params.id);
+    res.json({ success: true });
+  } catch (error: any) {
+    console.error(`DELETE /api/gallery/${req.params.id} error:`, error);
+    res.status(500).json({ success: false, error: error.message || "Failed to delete gallery item." });
+  }
 });
 
 // Admin login verification route (Simulated secure token setup)
 app.post("/api/admin/login", (req, res) => {
-  const { username, password } = req.body;
-  if (username === "sarlasuryawanshi56964" && password === "oxford54321") {
-    res.json({ success: true, token: "jwt_roopkala_makeover_secret_token", role: "admin" });
-  } else {
-    // Return 200 OK with success: false to prevent enterprise firewalls, gateways, and reverse-proxies from intercepting the 401 status to show custom HTML error views.
-    res.json({ success: false, error: "Incorrect credentials. Unauthorized access forbidden." });
+  try {
+    const body = req.body || {};
+    const { username, password } = body;
+    if (username === "sarlasuryawanshi56964" && password === "oxford54321") {
+      res.json({ success: true, token: "jwt_roopkala_makeover_secret_token", role: "admin" });
+    } else {
+      // Return 200 OK with success: false to prevent enterprise firewalls, gateways, and reverse-proxies from intercepting the 401 status to show custom HTML error views.
+      res.json({ success: false, error: "Incorrect credentials. Unauthorized access forbidden." });
+    }
+  } catch (error: any) {
+    console.error("Admin login validation error:", error);
+    res.status(500).json({ success: false, error: error.message || "Failed to authenticate." });
   }
 });
 
 // 7. GEMINI AI BEAUTY CHATBOT ASSISTANT
 app.post("/api/chat", async (req, res) => {
-  const { message, history } = req.body;
+  try {
+    const body = req.body || {};
+    const { message, history } = body;
 
-  if (!message) {
-    return res.status(400).json({ error: "Missing prompt query" });
-  }
+    if (!message) {
+      return res.status(400).json({ error: "Missing prompt query" });
+    }
 
-  // System instruction detailing beauty personality, services, and policies
-  const systemInstruction = `You are "Roopkala Beauty Consultant", the digital beauty, makeup, and skin specialist representing "ROOPKALA MAKEOVER" beauty parlour. 
+    // System instruction detailing beauty personality, services, and policies
+    const systemInstruction = `You are "Roopkala Beauty Consultant", the digital beauty, makeup, and skin specialist representing "ROOPKALA MAKEOVER" beauty parlour. 
 Your goal is to give styling tips, answer beauty inquiries, suggest suitable Roopkala parlour services inside category makeup, hair, skin care, nails, spa, and waxing, and convince the client to style or book with us.
 
 Brand details to keep in mind:
@@ -913,34 +1050,47 @@ Brand details to keep in mind:
 
 Keep responses encouraging, helpful, feminine, luxurious yet practical, and compact (no more than 2-3 short, highly friendly paragraphs). Invite them to try out our budget-friendly pampering treatments.`;
 
-  // Real Gemini Query if Client SDK is available
-  if (ai) {
-    try {
-      console.log(`Sending user prompt to Gemini: "${message}"`);
-      const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash",
-        contents: history && Array.isArray(history) && history.length > 0 
-          ? [...history.map(h => ({ role: h.role, parts: [{ text: h.text }] })), { role: "user", parts: [{ text: message }] }]
-          : message,
-        config: {
-          systemInstruction,
-          temperature: 0.75,
-        }
-      });
-      
-      const generatedText = response.text || "I'd love to help you with that! At Roopkala Makeover, we specialize in enhancing your premium beauty with custom treatments. Let me know what service interests you!";
-      return res.json({ response: generatedText });
-    } catch (err: any) {
-      console.error("Gemini backend API execution failure:", err);
-      // Propagate elegant styling fallback response but acknowledge engine running
+    // Real Gemini Query if Client SDK is available
+    if (ai) {
+      try {
+        console.log(`Sending user prompt to Gemini: "${message}"`);
+        const response = await ai.models.generateContent({
+          model: "gemini-3.5-flash",
+          contents: history && Array.isArray(history) && history.length > 0 
+            ? [...history.map(h => ({ role: h.role, parts: [{ text: h.text }] })), { role: "user", parts: [{ text: message }] }]
+            : message,
+          config: {
+            systemInstruction,
+            temperature: 0.75,
+          }
+        });
+        
+        const generatedText = response.text || "I'd love to help you with that! At Roopkala Makeover, we specialize in enhancing your premium beauty with custom treatments. Let me know what service interests you!";
+        return res.json({ response: generatedText });
+      } catch (err: any) {
+        console.error("Gemini backend API execution failure:", err);
+        // Propagate elegant styling fallback response but acknowledge engine running
+        const mockResult = generateMockBeautyResponse(message);
+        return res.json({ response: mockResult });
+      }
+    } else {
+      // Elegant fallback simulation when no GEMINI_API_KEY is defined in system
       const mockResult = generateMockBeautyResponse(message);
       return res.json({ response: mockResult });
     }
-  } else {
-    // Elegant fallback simulation when no GEMINI_API_KEY is defined in system
-    const mockResult = generateMockBeautyResponse(message);
-    return res.json({ response: mockResult });
+  } catch (error: any) {
+    console.error("POST /api/chat error:", error);
+    res.status(500).json({ success: false, error: error.message || "Failed to process chat conversation." });
   }
+});
+
+// Global Error Handler Middleware to guarantee ALL uncaught route exceptions return valid JSON
+app.use((err: any, req: any, res: any, next: any) => {
+  console.error("🔥 Global Unhandled Exception Intercepted:", err);
+  res.status(err.status || 500).json({
+    success: false,
+    error: err.message || "An unexpected live server error occurred."
+  });
 });
 
 // Beautiful Simulated Beauty Consultant Generator for Offline/Testing Mode
