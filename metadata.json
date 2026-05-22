@@ -1,0 +1,6 @@
+{
+  "name": "Roopkala Makeover",
+  "description": "Premium luxury-style beauty salon website and booking management system for Roopkala Makeover.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

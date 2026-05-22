@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Catch-all deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isValidId(id) {
+      return id is string && id.size() <= 128;
+    }
+
+    // Services Collection
+    match /services/{serviceId} {
+      allow read: if true;
+      allow write: if isValidId(serviceId);
+    }
+
+    // Testimonials Collection
+    match /testimonials/{testimonialId} {
+      allow read: if true;
+      allow write: if isValidId(testimonialId);
+    }
+
+    // Bookings Collection
+    match /bookings/{bookingId} {
+      allow read: if true;
+      allow write: if isValidId(bookingId);
+    }
+
+    // Offers Collection
+    match /offers/{offerId} {
+      allow read: if true;
+      allow write: if isValidId(offerId);
+    }
+
+    // Contacts Collection
+    match /contacts/{contactId} {
+      allow read: if true;
+      allow write: if isValidId(contactId);
+    }
+
+    // Gallery Collection
+    match /gallery/{itemId} {
+      allow read: if true;
+      allow write: if isValidId(itemId);
+    }
+  }
+}

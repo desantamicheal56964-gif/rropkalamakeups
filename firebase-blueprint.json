@@ -1,0 +1,133 @@
+{
+  "entities": {
+    "booking": {
+      "title": "Booking",
+      "description": "Represents an online beauty service appointment booking.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique ID of the booking." },
+        "name": { "type": "string", "description": "Full name of the customer." },
+        "email": { "type": "string", "format": "email", "description": "Customer's email address." },
+        "phone": { "type": "string", "description": "Customer's phone number." },
+        "service": { "type": "string", "description": "The beauty service booked." },
+        "date": { "type": "string", "format": "date", "description": "The date of the appointment." },
+        "time": { "type": "string", "description": "The scheduled time slot (HH:MM)." },
+        "notes": { "type": "string", "description": "Additional user requests or specifications." },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "confirmed", "cancelled", "completed"],
+          "description": "The verification or fulfillment status of the booking."
+        },
+        "createdAt": { "type": "string", "format": "date-time", "description": "The timestamp of when the booking was submitted." }
+      },
+      "required": ["id", "name", "email", "phone", "service", "date", "time", "status", "createdAt"]
+    },
+    "testimonial": {
+      "title": "Testimonial",
+      "description": "Review shared by customers after receiving treatments.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique ID of the review." },
+        "name": { "type": "string", "description": "The customer name." },
+        "rating": { "type": "number", "description": "Rating score between 1 and 5." },
+        "review": { "type": "string", "description": "The review statement text." },
+        "service": { "type": "string", "description": "The treatment name." },
+        "photoUrl": { "type": "string", "description": "Customer profile display picture URL." },
+        "beforePhotoUrl": { "type": "string", "description": "Optional facial or hair state before treatment." },
+        "afterPhotoUrl": { "type": "string", "description": "Optional facial or hair state after treatment." },
+        "date": { "type": "string", "format": "date", "description": "Date of publication." },
+        "moderated": { "type": "boolean", "description": "Security flag indicating if salon staff has approved publishing." },
+        "isCustomerSubmitted": { "type": "boolean", "description": "Whether submitted from public web or offline manually added." }
+      },
+      "required": ["id", "name", "rating", "review", "service", "date", "moderated"]
+    },
+    "service": {
+      "title": "Service",
+      "description": "Roopkala Makeover treatment/styling package definition.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique ID of the service." },
+        "name": { "type": "string", "description": "The title of the package." },
+        "category": {
+          "type": "string",
+          "enum": ["makeup", "hair", "skin", "nail", "spa", "waxing"],
+          "description": "The treatment classification category."
+        },
+        "price": { "type": "number", "description": "Current special deal price in Rupees." },
+        "originalPrice": { "type": "number", "description": "Original crossed-out catalog prices." },
+        "description": { "type": "string", "description": "Brief catalog list of techniques, products, or guidelines used." },
+        "duration": { "type": "string", "description": "Approximate duration of the appointment (e.g. 90 mins)." }
+      },
+      "required": ["id", "name", "category", "price", "description"]
+    },
+    "offer": {
+      "title": "Offer",
+      "description": "Promotional deal, discount banner, or seasonal coupon voucher.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique ID of the offer coupon." },
+        "title": { "type": "string", "description": "Theme of the promotional campaign." },
+        "discount": { "type": "string", "description": "Discount text tag e.g. 30% OFF or Flat 500 Rs OFF." },
+        "code": { "type": "string", "description": "Optional promo code to enter during checkout/discussions." },
+        "expiry": { "type": "string", "description": "Validity calendar limit details or 'Permanent' flag." },
+        "description": { "type": "string", "description": "Detailed description of exact terms or eligible service names." }
+      },
+      "required": ["id", "title", "discount", "expiry", "description"]
+    },
+    "contact": {
+      "title": "Contact",
+      "description": "General customer inquiry, feedback, or mass styling request.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique ID of the query." },
+        "name": { "type": "string", "description": "User submitter name." },
+        "email": { "type": "string", "format": "email", "description": "User email address." },
+        "phone": { "type": "string", "description": "User contact phone number." },
+        "subject": { "type": "string", "description": "Query context header." },
+        "message": { "type": "string", "description": "Detailed query feedback text." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "The timestamp when submitted." },
+        "replied": { "type": "boolean", "description": "Has staff resolved/contacted customer." }
+      },
+      "required": ["id", "name", "email", "phone", "subject", "message", "createdAt"]
+    },
+    "gallery_item": {
+      "title": "GalleryItem",
+      "description": "Visual makeover transformation slide item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "The unique ID." },
+        "category": { "type": "string", "description": "Section header under which to list." },
+        "title": { "type": "string", "description": "Descriptive subtitle." },
+        "url": { "type": "string", "description": "Image Unsplash address." },
+        "afterUrl": { "type": "string", "description": "Optional visual representation after makeover." }
+      },
+      "required": ["id", "category", "title", "url"]
+    }
+  },
+  "firestore": {
+    "services": {
+      "schema": "service",
+      "description": "Collection of available salon services."
+    },
+    "testimonials": {
+      "schema": "testimonial",
+      "description": "Collection of user reviews and before/after pictures."
+    },
+    "bookings": {
+      "schema": "booking",
+      "description": "Collection of user bookings and appointment statuses."
+    },
+    "offers": {
+      "schema": "offer",
+      "description": "Collection of active promotional deals and coupon vouchers."
+    },
+    "contacts": {
+      "schema": "contact",
+      "description": "Collection of submitted contact forms and inquiries."
+    },
+    "gallery": {
+      "schema": "gallery_item",
+      "description": "Collection of showcase images highlighting previous salon makeovers."
+    }
+  }
+}
