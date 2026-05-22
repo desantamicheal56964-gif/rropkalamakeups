@@ -253,11 +253,29 @@ function writeDB(data: DB) {
 // FIRESTORE LIVE REPOSITORY ABSTRACTIONS & AUTO-SEED LOGIC
 // -------------------------------------------------------------
 
+// Bulletproof helper to prevent any backend hanging on database collections connection
+function withTimeout<T>(promise: Promise<T>, timeoutMs: number = 1800): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error("Database connection timed out"));
+    }, timeoutMs);
+    promise
+      .then((res) => {
+        clearTimeout(timer);
+        resolve(res);
+      })
+      .catch((err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+  });
+}
+
 // -- Services --
 async function getServices(): Promise<Service[]> {
   if (firestoreDb) {
     try {
-      const snap = await getDocs(collection(firestoreDb, "services"));
+      const snap = await withTimeout(getDocs(collection(firestoreDb, "services")), 1800);
       if (!snap.empty) {
         return snap.docs.map(docSnap => docSnap.data() as Service);
       }
@@ -271,7 +289,7 @@ async function getServices(): Promise<Service[]> {
 async function saveService(service: Service): Promise<void> {
   if (firestoreDb) {
     try {
-      await setDoc(doc(firestoreDb, "services", service.id), service);
+      await withTimeout(setDoc(doc(firestoreDb, "services", service.id), service), 1800);
       return;
     } catch (err) {
       console.error("Error saving service to Firestore:", err);
@@ -290,7 +308,7 @@ async function saveService(service: Service): Promise<void> {
 async function removeService(id: string): Promise<void> {
   if (firestoreDb) {
     try {
-      await deleteDoc(doc(firestoreDb, "services", id));
+      await withTimeout(deleteDoc(doc(firestoreDb, "services", id)), 1800);
       return;
     } catch (err) {
       console.error("Error removing service from Firestore:", err);
@@ -305,7 +323,7 @@ async function removeService(id: string): Promise<void> {
 async function getTestimonials(): Promise<Testimonial[]> {
   if (firestoreDb) {
     try {
-      const snap = await getDocs(collection(firestoreDb, "testimonials"));
+      const snap = await withTimeout(getDocs(collection(firestoreDb, "testimonials")), 1800);
       if (!snap.empty) {
         // Testimonials usually show newest first
         const items = snap.docs.map(docSnap => docSnap.data() as Testimonial);
@@ -321,7 +339,7 @@ async function getTestimonials(): Promise<Testimonial[]> {
 async function saveTestimonial(t: Testimonial): Promise<void> {
   if (firestoreDb) {
     try {
-      await setDoc(doc(firestoreDb, "testimonials", t.id), t);
+      await withTimeout(setDoc(doc(firestoreDb, "testimonials", t.id), t), 1800);
       return;
     } catch (err) {
       console.error("Error saving testimonial to Firestore:", err);
@@ -340,7 +358,7 @@ async function saveTestimonial(t: Testimonial): Promise<void> {
 async function removeTestimonial(id: string): Promise<void> {
   if (firestoreDb) {
     try {
-      await deleteDoc(doc(firestoreDb, "testimonials", id));
+      await withTimeout(deleteDoc(doc(firestoreDb, "testimonials", id)), 1800);
       return;
     } catch (err) {
       console.error("Error removing testimonial from Firestore:", err);
@@ -355,7 +373,7 @@ async function removeTestimonial(id: string): Promise<void> {
 async function getBookings(): Promise<Booking[]> {
   if (firestoreDb) {
     try {
-      const snap = await getDocs(collection(firestoreDb, "bookings"));
+      const snap = await withTimeout(getDocs(collection(firestoreDb, "bookings")), 1800);
       if (!snap.empty) {
         return snap.docs.map(docSnap => docSnap.data() as Booking);
       }
@@ -369,7 +387,7 @@ async function getBookings(): Promise<Booking[]> {
 async function saveBooking(b: Booking): Promise<void> {
   if (firestoreDb) {
     try {
-      await setDoc(doc(firestoreDb, "bookings", b.id), b);
+      await withTimeout(setDoc(doc(firestoreDb, "bookings", b.id), b), 1800);
       return;
     } catch (err) {
       console.error("Error saving booking to Firestore:", err);
@@ -388,7 +406,7 @@ async function saveBooking(b: Booking): Promise<void> {
 async function removeBooking(id: string): Promise<void> {
   if (firestoreDb) {
     try {
-      await deleteDoc(doc(firestoreDb, "bookings", id));
+      await withTimeout(deleteDoc(doc(firestoreDb, "bookings", id)), 1800);
       return;
     } catch (err) {
       console.error("Error removing booking from Firestore:", err);
@@ -403,7 +421,7 @@ async function removeBooking(id: string): Promise<void> {
 async function getOffers(): Promise<Offer[]> {
   if (firestoreDb) {
     try {
-      const snap = await getDocs(collection(firestoreDb, "offers"));
+      const snap = await withTimeout(getDocs(collection(firestoreDb, "offers")), 1800);
       if (!snap.empty) {
         return snap.docs.map(docSnap => docSnap.data() as Offer);
       }
@@ -417,7 +435,7 @@ async function getOffers(): Promise<Offer[]> {
 async function saveOffer(o: Offer): Promise<void> {
   if (firestoreDb) {
     try {
-      await setDoc(doc(firestoreDb, "offers", o.id), o);
+      await withTimeout(setDoc(doc(firestoreDb, "offers", o.id), o), 1800);
       return;
     } catch (err) {
       console.error("Error saving offer to Firestore:", err);
@@ -436,7 +454,7 @@ async function saveOffer(o: Offer): Promise<void> {
 async function removeOffer(id: string): Promise<void> {
   if (firestoreDb) {
     try {
-      await deleteDoc(doc(firestoreDb, "offers", id));
+      await withTimeout(deleteDoc(doc(firestoreDb, "offers", id)), 1800);
       return;
     } catch (err) {
       console.error("Error removing offer from Firestore:", err);
@@ -451,7 +469,7 @@ async function removeOffer(id: string): Promise<void> {
 async function getContacts(): Promise<ContactQuery[]> {
   if (firestoreDb) {
     try {
-      const snap = await getDocs(collection(firestoreDb, "contacts"));
+      const snap = await withTimeout(getDocs(collection(firestoreDb, "contacts")), 1800);
       if (!snap.empty) {
         return snap.docs.map(docSnap => docSnap.data() as ContactQuery);
       }
@@ -465,7 +483,7 @@ async function getContacts(): Promise<ContactQuery[]> {
 async function saveContact(c: ContactQuery): Promise<void> {
   if (firestoreDb) {
     try {
-      await setDoc(doc(firestoreDb, "contacts", c.id), c);
+      await withTimeout(setDoc(doc(firestoreDb, "contacts", c.id), c), 1800);
       return;
     } catch (err) {
       console.error("Error saving contact to Firestore:", err);
@@ -484,7 +502,7 @@ async function saveContact(c: ContactQuery): Promise<void> {
 async function removeContact(id: string): Promise<void> {
   if (firestoreDb) {
     try {
-      await deleteDoc(doc(firestoreDb, "contacts", id));
+      await withTimeout(deleteDoc(doc(firestoreDb, "contacts", id)), 1800);
       return;
     } catch (err) {
       console.error("Error removing contact from Firestore:", err);
@@ -499,7 +517,7 @@ async function removeContact(id: string): Promise<void> {
 async function getGallery(): Promise<any[]> {
   if (firestoreDb) {
     try {
-      const snap = await getDocs(collection(firestoreDb, "gallery"));
+      const snap = await withTimeout(getDocs(collection(firestoreDb, "gallery")), 1800);
       if (!snap.empty) {
         return snap.docs.map(docSnap => docSnap.data());
       }
@@ -513,7 +531,7 @@ async function getGallery(): Promise<any[]> {
 async function saveGalleryItem(item: any): Promise<void> {
   if (firestoreDb) {
     try {
-      await setDoc(doc(firestoreDb, "gallery", item.id), item);
+      await withTimeout(setDoc(doc(firestoreDb, "gallery", item.id), item), 1800);
       return;
     } catch (err) {
       console.error("Error saving gallery item to Firestore:", err);
@@ -532,7 +550,7 @@ async function saveGalleryItem(item: any): Promise<void> {
 async function removeGalleryItem(id: string): Promise<void> {
   if (firestoreDb) {
     try {
-      await deleteDoc(doc(firestoreDb, "gallery", id));
+      await withTimeout(deleteDoc(doc(firestoreDb, "gallery", id)), 1800);
       return;
     } catch (err) {
       console.error("Error removing gallery item from Firestore:", err);
@@ -549,62 +567,62 @@ async function syncAndSeedFirestore() {
     console.log("🌐 Initiating Auto-Seed checks on Live Firebase Firestore...");
 
     // 1. Services
-    const snapServices = await getDocs(collection(firestoreDb, "services"));
+    const snapServices = await withTimeout(getDocs(collection(firestoreDb, "services")), 1000);
     if (snapServices.empty) {
       console.log("🌱 Firestore collection 'services' is empty. Seeding defaults...");
       const localDB = readDB();
       for (const s of localDB.services) {
-        await setDoc(doc(firestoreDb, "services", s.id), s);
+        await withTimeout(setDoc(doc(firestoreDb, "services", s.id), s), 1000);
       }
     }
 
     // 2. Testimonials
-    const snapTestimonials = await getDocs(collection(firestoreDb, "testimonials"));
+    const snapTestimonials = await withTimeout(getDocs(collection(firestoreDb, "testimonials")), 1000);
     if (snapTestimonials.empty) {
       console.log("🌱 Firestore collection 'testimonials' is empty. Seeding defaults...");
       const localDB = readDB();
       for (const t of localDB.testimonials) {
-        await setDoc(doc(firestoreDb, "testimonials", t.id), t);
+        await withTimeout(setDoc(doc(firestoreDb, "testimonials", t.id), t), 1000);
       }
     }
 
     // 3. Bookings
-    const snapBookings = await getDocs(collection(firestoreDb, "bookings"));
+    const snapBookings = await withTimeout(getDocs(collection(firestoreDb, "bookings")), 1000);
     if (snapBookings.empty) {
       console.log("🌱 Firestore collection 'bookings' is empty. Seeding defaults...");
       const localDB = readDB();
       for (const b of localDB.bookings) {
-        await setDoc(doc(firestoreDb, "bookings", b.id), b);
+        await withTimeout(setDoc(doc(firestoreDb, "bookings", b.id), b), 1000);
       }
     }
 
     // 4. Offers
-    const snapOffers = await getDocs(collection(firestoreDb, "offers"));
+    const snapOffers = await withTimeout(getDocs(collection(firestoreDb, "offers")), 1000);
     if (snapOffers.empty) {
       console.log("🌱 Firestore collection 'offers' is empty. Seeding defaults...");
       const localDB = readDB();
       for (const o of localDB.offers) {
-        await setDoc(doc(firestoreDb, "offers", o.id), o);
+        await withTimeout(setDoc(doc(firestoreDb, "offers", o.id), o), 1000);
       }
     }
 
     // 5. Contacts
-    const snapContacts = await getDocs(collection(firestoreDb, "contacts"));
+    const snapContacts = await withTimeout(getDocs(collection(firestoreDb, "contacts")), 1000);
     if (snapContacts.empty) {
       console.log("🌱 Firestore collection 'contacts' is empty. Seeding defaults...");
       const localDB = readDB();
       for (const c of localDB.contacts) {
-        await setDoc(doc(firestoreDb, "contacts", c.id), c);
+        await withTimeout(setDoc(doc(firestoreDb, "contacts", c.id), c), 1000);
       }
     }
 
     // 6. Gallery
-    const snapGallery = await getDocs(collection(firestoreDb, "gallery"));
+    const snapGallery = await withTimeout(getDocs(collection(firestoreDb, "gallery")), 1000);
     if (snapGallery.empty) {
       console.log("🌱 Firestore collection 'gallery' is empty. Seeding defaults...");
       const localDB = readDB();
       for (const g of localDB.gallery) {
-        await setDoc(doc(firestoreDb, "gallery", g.id), g);
+        await withTimeout(setDoc(doc(firestoreDb, "gallery", g.id), g), 1000);
       }
     }
 

@@ -261,8 +261,18 @@ export default function App() {
           notes: bookNotes
         })
       });
-      const data = await response.json();
-      if (data.success) {
+      
+      const responseText = await response.text();
+      let data: any;
+      try {
+        data = JSON.parse(responseText);
+      } catch (jsonErr) {
+        console.error("Non-JSON Server response on booking creation:", responseText);
+        alert(`Server returned an invalid response format (HTTP ${response.status}). If the service is newly deployed or busy, please wait 5-10 seconds and try clicking 'Secure My Appointment' again!`);
+        return;
+      }
+
+      if (data && data.success) {
         setBookingResponse(data.booking);
         // Reset inputs
         setBookName("");
@@ -273,9 +283,12 @@ export default function App() {
         setBookTime("");
         setBookNotes("");
         if (adminToken) fetchBookings();
+      } else {
+        alert(data?.error || "We could not secure your booking reservation slot. Please try another hour.");
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      alert(`Network connection error: ${err.message || "Failed to contact the backend server."}`);
     } finally {
       setBookingLoading(false);
     }
@@ -300,14 +313,26 @@ export default function App() {
           photoUrl: newReviewPhoto || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=200"
         })
       });
-      const data = await r.json();
-      if (data.success) {
+      
+      const responseText = await r.text();
+      let data: any;
+      try {
+        data = JSON.parse(responseText);
+      } catch (jsonErr) {
+        console.error("Non-JSON response on testimonial:", responseText);
+        setSubmitFeedbackMsg("⚠️ Invalid response from server. Try again in 10-15 seconds.");
+        return;
+      }
+
+      if (data && data.success) {
         setSubmitFeedbackMsg("💘 Thank you! Your beautiful makeover experience is live.");
         setNewReviewName("");
         setNewReviewText("");
         setNewReviewService("");
         setNewReviewPhoto("");
         fetchTestimonials();
+      } else {
+        setSubmitFeedbackMsg(data?.error || "Unable to post your testimonial. Please retry.");
       }
     } catch (err) {
       setSubmitFeedbackMsg("Failed to sync review, try again later.");
@@ -333,8 +358,18 @@ export default function App() {
           message: contactMessage
         })
       });
-      const d = await r.json();
-      if (d.success) {
+      
+      const responseText = await r.text();
+      let d: any;
+      try {
+        d = JSON.parse(responseText);
+      } catch (jsonErr) {
+        console.error("Non-JSON response on contact submission:", responseText);
+        alert(`Server returned an invalid response format (HTTP ${r.status}). Please wait a moment and try sending your request again!`);
+        return;
+      }
+
+      if (d && d.success) {
         setContactSuccess(true);
         setContactName("");
         setContactEmail("");
